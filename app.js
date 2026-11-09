@@ -66,12 +66,14 @@ function renderCats(){
   const f=$('#filter').value, inC={}; DATA.filter(x=>match(x,f)).forEach(x=>inC[x.cat]=(inC[x.cat]||0)+1);
   $('#cats').innerHTML=Object.keys(CATS).map(c=>`<button class="chip ${curCat===c?'on':''}" onclick="setCat('${esc(c)}')">${esc(catName(c))} <i>${inC[c]||0}</i></button>`).join('');
 }
-function setCat(c){if(!Object.prototype.hasOwnProperty.call(CATS,c))return;curCat=c;$('#q').value='';renderCats();render()}
+function numberSortedCategory(c){return c==='30s纯色modal'||c==='30s纯色modal套装'}
+function setCat(c){if(!Object.prototype.hasOwnProperty.call(CATS,c))return;curCat=c;$('#q').value='';$('#sort').value=numberSortedCategory(c)?'id':'qtydesc';renderCats();render()}
 function render(){
   const q=$('#q').value.toLowerCase().trim(),f=$('#filter').value,sort=$('#sort').value;
   let a=DATA.filter(x=>curCat&&x.cat===curCat&&(!q||[x.id,x.qty,x.base,x.size,x.cat,catName(x.cat)].join(' ').toLowerCase().includes(q))&&match(x,f));
   if(sort==='qtydesc')a.sort((m,n)=>(stockOf(n)||0)-(stockOf(m)||0));
   else if(sort==='qtyasc')a.sort((m,n)=>(stockOf(m)||0)-(stockOf(n)||0));
+  else if(sort==='id'&&numberSortedCategory(curCat))a.sort((m,n)=>Number(m.id.match(/\d+(?=#?$)/)?.[0]||0)-Number(n.id.match(/\d+(?=#?$)/)?.[0]||0));
   else a.sort((m,n)=>m.id.localeCompare(n.id,'zh',{numeric:true}));
   $('#count').textContent=a.length;
   $('#total').textContent=curCat?DATA.filter(x=>x.cat===curCat).length:0;
@@ -131,7 +133,7 @@ async function exportList(){
 }
 /* ---------- init ---------- */
 $('#q').oninput=render;$('#filter').onchange=()=>{renderCats();render()};$('#sort').onchange=render;
-$('#clear').onclick=()=>{$('#q').value='';$('#filter').value='instock';$('#sort').value='qtydesc';renderCats();render()};
+$('#clear').onclick=()=>{$('#q').value='';$('#filter').value='instock';$('#sort').value=numberSortedCategory(curCat)?'id':'qtydesc';renderCats();render()};
 $('#clearList').onclick=()=>{if(picked.length&&confirm(t('clearConfirm'))){picked=[];saveP();render()}};
 $('#export').onclick=exportList;$('#detail').onclick=e=>{if(e.target.id==='detail')closeDetail()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
